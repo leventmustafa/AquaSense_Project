@@ -638,19 +638,16 @@
             }
           });
         }
-
         if (!historyText) {
-          historyText = "- 20:00 -> Temp: 24.1°C, Turbidity: 48 NTU\n- 20:30 -> Temp: 24.5°C, Turbidity: 49 NTU\n- 21:00 -> Temp: 25.4°C, Turbidity: 53 NTU\n";
+          historyText = "- 20:00 -> Temp: 24.1°C, Turbidity: 48 NTU\n- 21:00 -> Temp: 25.4°C, Turbidity: 53 NTU\n";
         }
       } catch (e) {
-        historyText = "- 20:00 -> Temp: 24.1°C, Turbidity: 48 NTU\n- 21:00 -> Temp: 25.4°C, Turbidity: 53 NTU\n";
+        historyText = "- 20:00 -> Temp: 24.1°C, Turbidity: 48 NTU\n";
       }
 
-      // Gemini API Connection
       const API_KEY = "AIzaSyBXapT_iTppaSSpkAvVdm97cazun8rZ0tw";
       const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${API_KEY}`;
-
-      const prompt = `You are the smart environmental analyst for the AquaSense project. You have the latest 1 hour of IoT data from the Black Sea St. Anastasia Island buoy:\n${historyText}\nAnalyze this time-series data from the perspective of an environmental engineer. Summarize the state of the marine ecosystem, the pollution trend, and if there are any anomalies in a maximum of 3 short sentences in English. At the end, add a very short success/congratulatory message for the jury professors.`;
+      const prompt = `You are the smart environmental analyst for the AquaSense project. Analyze this data briefly in 2 sentences in English:\n${historyText}`;
 
       try {
         const response = await fetch(url, {
@@ -660,8 +657,16 @@
         });
 
         const data = await response.json();
-        const aiResponseText = data.candidates[0].content.parts[0].text;
 
+        if (!response.ok) {
+          throw new Error(data.error?.message || `HTTP Error ${response.status}`);
+        }
+
+        if (!data.candidates || data.candidates.length === 0) {
+          throw new Error("Google returned empty response.");
+        }
+
+        const aiResponseText = data.candidates[0].content.parts[0].text;
         loading.style.display = "none";
         reportBox.innerText = aiResponseText;
         reportBox.style.display = "block";
@@ -675,7 +680,8 @@
       } catch (error) {
         console.error("AI Integration Error:", error);
         loading.style.display = "none";
-        reportBox.innerText = "The AI Analysis engine is currently unreachable. Please check your internet connection.";
+        // This will now print the REAL error message inside your card:
+        reportBox.innerHTML = `<span style="color: #ef4444; font-weight: bold;">⚠️ GOOGLE API ERROR:</span><br>${error.message}`;
         reportBox.style.display = "block";
         btn.disabled = false;
         btn.style.background = "";
